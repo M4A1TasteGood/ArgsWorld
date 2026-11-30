@@ -88,6 +88,9 @@ Outputs include `final_world.mp4` (rendered Gaussian scene), `direct_rgb.mp4` (d
 
 For advanced inference options, including session continuation and additional query views, use `python infer_ar.py --help`.
 
+## Acknowledgements
+We acknowledge the following open-source projects for their contributions and references to the field: [FlashWorld](https://github.com/imlixinyang/FlashWorld)
+
 ## Citation
 
 ```bibtex
