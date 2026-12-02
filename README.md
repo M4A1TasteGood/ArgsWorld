@@ -14,6 +14,11 @@
 
 ***TL;DR:*** ArgsWorld unifies 3DGS scene **reconstruction**, **generation**, and **extrapolation** in one autoregressive diffusion transformer. From posed images, an image or text prompt, and a camera trajectory, it predicts new views and an explicit, renderable 3D Gaussian scene.
 
+## News
+
+- **2026-11-19** — Released the ArgsWorld inference code and model weights.
+- **2026-12-03** — Released a self-hosted web demo inspired by World Labs’ Atlas.
+
 ## Demo
 
 https://github.com/user-attachments/assets/28057c6a-7deb-4a01-8395-468338ec65d5
