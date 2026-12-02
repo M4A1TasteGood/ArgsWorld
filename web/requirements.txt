@@ -1,0 +1,2 @@
+Flask>=3.1,<4
+spz @ git+https://github.com/nianticlabs/spz.git@a4fc69e7948c7152e807e6501d73ddc9c149ce37
