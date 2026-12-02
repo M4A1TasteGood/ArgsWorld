@@ -16,8 +16,8 @@
 
 ## News
 
+- **2026-12-03** — Released a web demo inspired by World Labs’ Atlas.
 - **2026-11-19** — Released the ArgsWorld inference code and model weights.
-- **2026-12-03** — Released a self-hosted web demo inspired by World Labs’ Atlas.
 
 ## Demo
 
