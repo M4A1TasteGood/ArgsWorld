@@ -32,6 +32,19 @@ python -m pip install -r requirements.txt
 
 Download the ArgsWorld checkpoint from [Hugging Face](https://huggingface.co/M4A1TasteGood/ArgsWorld) and obtain the Wan2.2-TI2V-5B-Diffusers base model. Place them under `weights/`.
 
+## Interactive web demo
+
+The [web viewer](web/README.md) supports image- and text-conditioned generation, camera path extrapolation, and Gaussian splat viewing.
+
+```bash
+python -m pip install -r web/requirements.txt
+python web/server.py \
+  --model_id weights/Wan2.2-TI2V-5B-Diffusers \
+  --ckpt weights/argsworld.ckpt
+```
+
+Open [http://127.0.0.1:8780](http://127.0.0.1:8780).
+
 ## Inference
 
 The entry point accepts a task mode, a directory containing inputs, an output directory, and the model paths. The included example contains frames and the corresponding camera trajectory from a RealEstate10K scene. All three modes use the same autoregressive model; reconstruction is conditioned generation rather than a separate optimization procedure.
