@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <title>ArgsWorld Studio</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="tool-rail" aria-label="Studio navigation">
+    <a class="brand-mark" href="/" aria-label="ArgsWorld Studio">A</a>
+    <div class="rail-actions">
+      <a class="rail-button" href="/" target="_blank" rel="noopener" aria-label="Open a new scene" title="Open a new scene"><span aria-hidden="true">+</span></a>
+      <button class="rail-button" type="button" data-open-guide aria-label="Camera controls" title="Camera controls"><span aria-hidden="true">?</span></button>
+    </div>
+  </aside>
+
+  <main class="workspace">
+    <header class="workspace-bar">
+      <div class="breadcrumb">
+        <h1>ArgsWorld <span>Studio</span></h1>
+        <span class="breadcrumb-separator" aria-hidden="true">/</span>
+        <span id="session-name" class="session-name">New scene</span>
+        <span id="activity" class="activity" role="status" hidden></span>
+      </div>
+      <button class="quiet-button" type="button" data-open-guide>Controls</button>
+    </header>
+
+    <div class="scene-layout">
+      <section id="viewport" class="viewport" aria-label="Scene viewport" tabindex="-1">
+        <canvas id="point-view" aria-label="Accumulated RGB depth point clouds" hidden></canvas>
+        <div class="empty-grid" aria-hidden="true"></div>
+
+        <div id="viewport-info" class="viewport-bar" hidden>
+          <div class="toolbar-group viewport-navigation">
+            <button id="reset-camera" type="button" class="toolbar-button" title="Reset to the first camera" disabled>Reset camera</button>
+            <button id="toggle-guides" type="button" class="toolbar-button" aria-pressed="true" disabled>Camera guides</button>
+            <div id="scene-axes" class="scene-axes">
+              <button id="toggle-axes" type="button" class="toolbar-button" aria-expanded="false" aria-controls="axes-panel" disabled>Scene axes</button>
+              <div id="axes-panel" class="axes-panel" hidden>
+                <div class="axes-fields" role="group" aria-label="Scene rotation in degrees">
+                  <label for="axis-x">X°<input id="axis-x" type="number" step="1" value="0"></label>
+                  <label for="axis-y">Y°<input id="axis-y" type="number" step="1" value="0"></label>
+                  <label for="axis-z">Z°<input id="axis-z" type="number" step="1" value="0"></label>
+                </div>
+                <div class="axes-presets" role="group" aria-label="Scene rotation presets">
+                  <button type="button" class="toolbar-button" data-axis-preset="90" title="Level a top-down scene by rotating around X">X +90°</button>
+                  <button type="button" class="toolbar-button" data-axis-preset="-90" title="Level a top-down scene by rotating the other way around X">X −90°</button>
+                  <button type="button" class="toolbar-button" data-axis-preset="0">Reset</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <label class="toolbar-group fov-control" title="Vertical field of view">
+            <span>FOV</span>
+            <input id="fov-input" type="range" min="10" max="120" value="55" aria-label="Vertical field of view" disabled>
+            <output id="fov-info" for="fov-input">55°</output>
+          </label>
+          <div class="toolbar-group viewport-actions">
+            <a id="scene-download" class="toolbar-button" download="argsworld.spz" hidden>Export SPZ</a>
+            <button id="fullscreen-button" type="button" class="toolbar-button" aria-pressed="false" hidden>Full screen</button>
+          </div>
+        </div>
+
+        <div id="capture" class="capture" aria-label="Render framing" hidden>
+          <img id="rgb-preview" alt="Rendered frame" draggable="false" hidden>
+          <div id="capture-progress" class="capture-progress" role="status" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="capture-message">Generating first view</span>
+          </div>
+        </div>
+
+        <section id="import-panel" class="start-panel" aria-labelledby="start-title">
+          <div id="start-options">
+            <h2 id="start-title">Create a 3D scene</h2>
+            <p class="panel-intro">Start from an image or a description, then move the camera to generate new views.</p>
+            <h3 class="start-label">Choose a starting point</h3>
+            <div class="source-cards">
+              <button class="source-card" type="button" data-source="image">
+                <span class="source-art source-art-image"><img src="/assets/start-image.jpg" alt=""></span>
+                <strong>Image</strong>
+                <span class="source-description">Build a scene from a single image</span>
+              </button>
+              <button class="source-card" type="button" data-source="text">
+                <span class="source-art source-art-text"><img src="/assets/start-text.jpg" alt=""></span>
+                <strong>Text</strong>
+                <span class="source-description">Describe the scene you want to create</span>
+              </button>
+            </div>
+            <div class="start-resources">
+              <button type="button" class="resource-button" data-open-guide><span>Camera controls</span><span aria-hidden="true">↗</span></button>
+              <button type="button" class="resource-button" id="open-formats"><span>Output formats</span><span aria-hidden="true">↗</span></button>
+            </div>
+            <div class="navigation-help" aria-label="Camera shortcuts">
+              <span>Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>Q</kbd><kbd>E</kbd></span>
+              <span>Look around <kbd>Right drag</kbd> or <kbd>Two-finger drag</kbd></span>
+            </div>
+          </div>
+
+          <form id="scene-form" class="scene-form" novalidate hidden>
+            <button class="quiet-button back-button" type="button" id="back-to-start">← All starting points</button>
+            <h2 id="form-title">Start with an image</h2>
+            <p id="form-intro" class="panel-intro"></p>
+            <div id="image-field" class="image-field">
+              <button type="button" id="choose-image" class="quiet-button">Choose image</button>
+              <span id="file-name" role="status">or drop an image onto the workspace</span>
+              <input id="file-input" type="file" accept="image/*" hidden>
+            </div>
+            <div class="prompt-field">
+              <label for="prompt">Scene description</label>
+              <textarea id="prompt" name="prompt" rows="3" required aria-describedby="prompt-error" placeholder="A quiet courtyard with terracotta tiles and late-afternoon light"></textarea>
+              <div id="prompt-error" class="prompt-error" role="alert" hidden></div>
+            </div>
+            <div class="scene-options">
+              <fieldset class="output-fieldset">
+                <legend>Scene output</legend>
+                <div class="output-options">
+                  <label><input type="radio" name="output" value="points" checked>RGB depth points</label>
+                  <label><input type="radio" name="output" value="spz">3D Gaussians (.spz)</label>
+                </div>
+              </fieldset>
+              <label class="normalization-field" for="normalization">Normalization
+                <select id="normalization" name="normalization">
+                  <option value="auto">Auto</option>
+                  <option value="off">Off</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" id="generate-button" class="primary-button">Create scene</button>
+          </form>
+        </section>
+
+        <div id="error" class="error" role="alert" hidden></div>
+      </section>
+
+      <aside id="rgb-video-panel" class="video-panel" aria-labelledby="rgb-video-title" hidden>
+        <h2 id="rgb-video-title">RGB video</h2>
+        <video id="rgb-video-player" controls playsinline preload="metadata" aria-label="Generated RGB video"></video>
+        <p id="rgb-video-error" class="video-error" role="status" hidden></p>
+      </aside>
+    </div>
+
+    <div id="frame-dock" class="frame-dock" hidden>
+      <section class="filmstrip-area" aria-labelledby="filmstrip-title">
+        <header class="filmstrip-header">
+          <h2 id="filmstrip-title">Scene frames</h2>
+          <span id="context-count" title="Model context, including intermediate frames" aria-live="polite" hidden></span>
+          <span id="frame-count">0 views</span>
+          <span id="frame-resolution"></span>
+        </header>
+        <div id="filmstrip" class="filmstrip"></div>
+      </section>
+      <section class="render-actions" aria-labelledby="render-title">
+        <header><h2 id="render-title">New view</h2><button id="rgb-video-toggle" class="quiet-button video-toggle" type="button" aria-controls="rgb-video-panel" aria-expanded="false" hidden>Video</button></header>
+        <div class="render-options">
+          <label class="interpolation-control" title="Generate intermediate camera views every 3°">
+            <input type="checkbox" id="interpolation-toggle" checked disabled>
+            <span>3° interpolation</span>
+          </label>
+          <span id="normalization-info" class="normalization-info" hidden></span>
+        </div>
+        <button type="button" id="render-button" class="primary-button render-button" title="Render the current view (Shift+Enter)" disabled>
+          <span class="render-mark" aria-hidden="true"></span>
+          <span id="render-label">Render view</span>
+          <span class="shortcut" aria-hidden="true"><kbd>⇧</kbd><kbd>↵</kbd></span>
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <h2 id="guide-title">Camera controls</h2>
+    <dl>
+      <dt>Move</dt><dd>W, A, S, D</dd>
+      <dt>Down / up</dt><dd>Q / E</dd>
+      <dt>Look around</dt><dd>Right drag or two-finger drag</dd>
+      <dt>Rotate the scene</dt><dd>Scene axes in the viewport</dd>
+      <dt>Render a view</dt><dd>Shift + Enter</dd>
+      <dt>Return to a view</dt><dd>Select its frame in the strip</dd>
+    </dl>
+    <form method="dialog"><button class="quiet-button">Close</button></form>
+  </dialog>
+  <dialog id="formats-dialog" aria-labelledby="formats-title">
+    <h2 id="formats-title">Output formats</h2>
+    <dl>
+      <dt>RGB depth points</dt><dd>Accumulate colored 3D points from generated frames.</dd>
+      <dt>3D Gaussians</dt><dd>Preview the Gaussian scene and export it as an SPZ file.</dd>
+    </dl>
+    <form method="dialog"><button class="quiet-button">Close</button></form>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
