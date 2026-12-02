@@ -2,7 +2,6 @@ import { PointView, rotateVector } from "./assets/point-view.js";
 import { cameraHint, lookRotation, orbitCamera, translateCamera } from "./assets/camera-nav.js";
 import { rgbVideo } from "./assets/rgb-video.js";
 import { sceneOrientation } from "./assets/scene-orientation.js";
-import { TrajectoryRecorder } from "./assets/trajectory.js";
 
 const element = (id) => document.getElementById(id);
 const viewport = element("viewport");
@@ -26,8 +25,6 @@ const fovInput = element("fov-input");
 const axesToggle = element("toggle-axes");
 const axesPanel = element("axes-panel");
 const axisInputs = ["axis-x", "axis-y", "axis-z"].map(element);
-const trajectoryToggle = element("trajectory-toggle");
-const trajectoryStatus = element("trajectory-status");
 const maxUploadBytes = 64 * 1024 * 1024;
 const sourceForms = {
   image: {
@@ -77,9 +74,6 @@ let showGuides = true;
 let orientationCenter = defaultCamera.position;
 let axisAngles = [0, 0, 0];
 let orientation = sceneOrientation(axisAngles, orientationCenter);
-let trajectoryMode = false;
-let renderedTrajectory = null;
-const trajectory = new TrajectoryRecorder();
 
 function setAxesOpen(open) {
   axesPanel.hidden = !open;
@@ -160,29 +154,15 @@ function updateStatus() {
     text: "Generating image and 3D scene",
   };
   if (initializing) element("capture-message").textContent = startingMessage[source];
-  const busy = Boolean(pending) || !frames.length;
-  const cameraLocked = !frames.length || trajectory.recording;
-  const renderSettingsLocked = cameraLocked || Boolean(pending || unappliedRender);
-  renderButton.disabled = busy || (trajectoryMode && !unappliedRender && (trajectory.recording || !trajectory.latest));
-  interpolationToggle.disabled = renderSettingsLocked || trajectoryMode;
-  element("interpolation-option").hidden = trajectoryMode;
+  const cameraLocked = !frames.length;
+  renderButton.disabled = cameraLocked || Boolean(pending);
+  interpolationToggle.disabled = renderButton.disabled || Boolean(unappliedRender);
   fovInput.disabled = cameraLocked;
   element("reset-camera").disabled = cameraLocked;
   axesToggle.disabled = cameraLocked;
   if (cameraLocked) setAxesOpen(false);
-  trajectoryToggle.disabled = renderSettingsLocked;
-  trajectoryToggle.setAttribute("aria-pressed", String(trajectoryMode));
-  trajectoryStatus.hidden = !trajectoryMode || rendering;
-  trajectoryStatus.dataset.recording = String(trajectory.recording);
-  const pathFrameCount = (trajectory.cameras?.length ?? 1) - 1;
-  const pathFrames = pathFrameCount === 1 ? "1 frame" : `${pathFrameCount} frames`;
-  const pathStatus = trajectory.recording ? "Recording… release Space to finish"
-    : (trajectory.latest ? `${pathFrames} · Ctrl+Z to undo` : "Hold Space and move");
-  trajectoryStatus.textContent = pathStatus;
-  element("toggle-guides").disabled = !frames.length;
-  const renderLabel = trajectoryMode ? "Render path" : "Render view";
-  renderButton.title = `${renderLabel} (Shift+Enter)`;
-  element("render-label").textContent = rendering ? "Rendering…" : renderLabel;
+  element("toggle-guides").disabled = cameraLocked;
+  element("render-label").textContent = rendering ? "Rendering…" : "Render view";
   element("frame-count").textContent = frames.length === 1 ? "1 view" : `${frames.length} views`;
   element("frame-resolution").textContent = frames.length ? `${frames[0].width} × ${frames[0].height}` : "";
   const normalizationInfo = element("normalization-info");
@@ -215,7 +195,7 @@ function updateSelection() {
 }
 
 function selectFrame(index) {
-  if (!frames[index] || trajectory.recording) return;
+  if (!frames[index]) return;
   if (pending?.kind === "render") pending.browsed = true;
   selected = index;
   hovered = -1;
@@ -272,8 +252,7 @@ function rebuildFilmstrip() {
     spinner.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
     label.className = "pending-label";
-    label.textContent = pending.kind === "initial" ? "Creating scene…"
-      : (trajectoryMode ? "Rendering path…" : "Rendering view…");
+    label.textContent = pending.kind === "initial" ? "Creating scene…" : "Rendering view…";
     tile.append(spinner, label);
     nodes.push(tile);
   }
@@ -307,8 +286,6 @@ function scheduleDraw() {
     try {
       sceneView.draw(orientation.toSceneCamera(camera), viewportFov, {
         guides: showGuides ? frameGuides : [],
-        trajectory: trajectoryMode ? trajectory.active ?? trajectory.latest ?? renderedTrajectory?.path : null,
-        trajectoryCameras: trajectoryMode ? trajectory.cameras ?? renderedTrajectory?.cameras : null,
         highlighted: hovered,
         aspect,
         sceneDepth,
@@ -547,13 +524,14 @@ async function renderFrame() {
 
   try {
     if (!unappliedRender) {
-      const frameCount = frames.length;
-      let payload = { frameCount, trajectory: trajectory.latest };
-      if (!trajectoryMode) {
-        const interpolate = interpolationToggle.checked;
-        const view = interpolate ? nextView() : { camera, orbit: false };
-        payload = { frameCount, interpolate, orbit: view.orbit, camera: orientation.toSceneCamera(view.camera) };
-      }
+      const interpolate = interpolationToggle.checked;
+      const view = interpolate ? nextView() : { camera, orbit: false };
+      const payload = {
+        frameCount: frames.length,
+        interpolate,
+        orbit: view.orbit,
+        camera: orientation.toSceneCamera(view.camera),
+      };
       unappliedRender = await requestFrames(`/api/session/${encodeURIComponent(sessionId)}/render`, {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -561,10 +539,6 @@ async function renderFrame() {
     }
     await applyResult(unappliedRender, outputMode);
     unappliedRender = null;
-    if (trajectoryMode) {
-      renderedTrajectory = { path: trajectory.latest, cameras: trajectory.cameras };
-      trajectory.clear();
-    }
   } catch (error) {
     if (!pending.browsed) previewSelected = previousPreview;
     setError(error.message);
@@ -648,11 +622,6 @@ for (const button of axesPanel.querySelectorAll("[data-axis-preset]")) {
     applyAxes();
   });
 }
-trajectoryToggle.addEventListener("click", () => {
-  trajectoryMode = !trajectoryMode;
-  updateStatus();
-  if (trajectoryMode) viewport.focus({ preventScroll: true });
-});
 element("toggle-guides").addEventListener("click", (event) => {
   showGuides = !showGuides;
   event.currentTarget.setAttribute("aria-pressed", String(showGuides));
@@ -687,7 +656,6 @@ if (document.fullscreenEnabled) {
 
 function updatedPose() {
   if (pending?.kind === "render") pending.browsed = true;
-  if (trajectory.recording) trajectory.record(orientation.toSceneCamera(camera));
   selected = -1;
   hovered = -1;
   previewSelected = false;
@@ -733,26 +701,7 @@ window.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.altKey) return;
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest("input, textarea, select, dialog, [contenteditable], #rgb-video-panel")) return;
-  if (event.ctrlKey || event.metaKey) {
-    if (trajectoryMode && !pending && !unappliedRender && !event.shiftKey && event.code === "KeyZ"
-        && (trajectory.recording || trajectory.latest)) {
-      event.preventDefault();
-      if (event.repeat) return;
-      if (trajectory.recording) trajectory.cancel();
-      else trajectory.undo();
-      updateStatus();
-    }
-    return;
-  }
-  if (trajectoryMode && event.code === "Space" && frames.length && !pending && !unappliedRender
-      && !target?.closest("button, a")) {
-    event.preventDefault();
-    if (!event.repeat && trajectory.begin(orientation.toSceneCamera(camera))) {
-      updatedPose();
-      updateStatus();
-    }
-    return;
-  }
+  if (event.ctrlKey || event.metaKey) return;
   if (event.shiftKey && event.code === "Enter" && frames.length) {
     event.preventDefault();
     if (!event.repeat) renderFrame();
@@ -771,18 +720,9 @@ window.addEventListener("keydown", (event) => {
 });
 window.addEventListener("keyup", (event) => {
   keysDown.delete(event.code);
-  if (event.code === "Space" && trajectory.recording) {
-    event.preventDefault();
-    trajectory.finish(orientation.toSceneCamera(camera));
-    updateStatus();
-  }
 });
 window.addEventListener("blur", () => {
   keysDown.clear();
-  if (trajectory.recording) {
-    trajectory.cancel();
-    updateStatus();
-  }
 });
 
 let mouse = null;

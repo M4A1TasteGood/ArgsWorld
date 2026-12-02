@@ -34,7 +34,7 @@ Download the ArgsWorld checkpoint from [Hugging Face](https://huggingface.co/M4A
 
 ## Interactive web demo
 
-The [web viewer](web/README.md) supports image- and text-conditioned generation, camera path extrapolation, and Gaussian splat viewing.
+The [web viewer](web/README.md) supports image- and text-conditioned generation, camera extrapolation, and Gaussian splat viewing.
 
 ```bash
 python -m pip install -r web/requirements.txt

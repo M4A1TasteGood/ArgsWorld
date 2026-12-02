@@ -1,6 +1,5 @@
 import { rotateVector } from "./camera-guide-geometry.js";
 import { createProgram, PointCameraGuides } from "./point-camera-guides.js";
-import { TrajectoryOverlay } from "./trajectory-overlay.js";
 
 export { rotateVector };
 
@@ -77,7 +76,6 @@ export class PointView {
     // The depth test keeps the nearest sample. Composite its coverage once over the canvas background.
     gl.clearColor(0, 0, 0, 0);
     this.cameraGuides = new PointCameraGuides(gl, requestDraw);
-    this.trajectoryOverlay = new TrajectoryOverlay(canvas, rotateVector);
     canvas.style.backgroundColor = "#0e1218";
   }
 
@@ -118,7 +116,6 @@ export class PointView {
   }
 
   destroy() {
-    this.trajectoryOverlay.destroy();
     this.cameraGuides.destroy();
     this.canvas.style.removeProperty("background-color");
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
@@ -166,6 +163,5 @@ export class PointView {
       gl.disableVertexAttribArray(this.color);
     }
     this.cameraGuides.draw(projection, camera, options);
-    this.trajectoryOverlay.draw(camera, viewportFov, options, bounds);
   }
 }
