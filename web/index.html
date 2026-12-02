@@ -155,12 +155,10 @@
       <section class="render-actions" aria-labelledby="render-title">
         <header><h2 id="render-title">New view</h2><button id="rgb-video-toggle" class="quiet-button video-toggle" type="button" aria-controls="rgb-video-panel" aria-expanded="false" hidden>Video</button></header>
         <div class="render-options">
-          <button id="trajectory-toggle" class="quiet-button video-toggle" type="button" aria-pressed="false" disabled>Design path</button>
-          <label id="interpolation-option" class="interpolation-control" title="Generate intermediate camera views every 3°">
+          <label class="interpolation-control" title="Generate intermediate camera views every 3°">
             <input type="checkbox" id="interpolation-toggle" checked disabled>
             <span>3° interpolation</span>
           </label>
-          <span id="trajectory-status" class="trajectory-status" role="status" hidden></span>
           <span id="normalization-info" class="normalization-info" hidden></span>
         </div>
         <button type="button" id="render-button" class="primary-button render-button" title="Render the current view (Shift+Enter)" disabled>
@@ -179,9 +177,7 @@
       <dt>Down / up</dt><dd>Q / E</dd>
       <dt>Look around</dt><dd>Right drag or two-finger drag</dd>
       <dt>Rotate the scene</dt><dd>Scene axes in the viewport</dd>
-      <dt>Record a path</dt><dd>Enable Design path, hold Space and move or look around, then release Space</dd>
-      <dt>Undo a path</dt><dd>Ctrl + Z</dd>
-      <dt>Render view or path</dt><dd>Shift + Enter</dd>
+      <dt>Render a view</dt><dd>Shift + Enter</dd>
       <dt>Return to a view</dt><dd>Select its frame in the strip</dd>
     </dl>
     <form method="dialog"><button class="quiet-button">Close</button></form>

@@ -4,9 +4,7 @@ import {
   cameraGuideGeometry,
   guideAtEye,
   guideThumbnail,
-  rotateVector,
 } from "./camera-guide-geometry.js";
-import { TrajectoryOverlay } from "./trajectory-overlay.js";
 import {
   ADDRESS_CLAMP_TO_EDGE,
   Application,
@@ -161,7 +159,6 @@ export class SpzView {
       fragmentGLSL: GUIDE_EDGE_FRAGMENT,
     });
     this.guideEdgeMaterial.cull = CULLFACE_NONE;
-    this.trajectoryOverlay = new TrajectoryOverlay(canvas, rotateVector);
     app.start();
   }
 
@@ -306,12 +303,10 @@ export class SpzView {
     const extent = box ? box.center.distance(this.cameraNode.getPosition()) + box.halfExtents.length() : 0;
     lens.farClip = Math.max(1000, extent * 1.05);
     this.updateGuides(camera, options);
-    this.trajectoryOverlay.draw(camera, viewportFov, options, bounds);
     this.app.renderNextFrame = true;
   }
 
   destroy() {
-    this.trajectoryOverlay.destroy();
     for (const guide of this.guides) this.destroyGuide(guide);
     this.guideRoot.destroy();
     this.guideFaceMaterial.destroy();

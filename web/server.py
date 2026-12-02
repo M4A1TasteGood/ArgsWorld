@@ -18,15 +18,13 @@ from flask import Flask, Response, abort, jsonify, request, send_file, send_from
 from PIL import Image, ImageOps, UnidentifiedImageError
 from werkzeug.exceptions import HTTPException
 
-from camera_path import CameraPathLimitError, camera_aims_at, intermediate_cameras, recorded_cameras
+from camera_path import CameraPathLimitError, camera_aims_at, intermediate_cameras
 
 
 ROOT = Path(__file__).resolve().parent
 WEIGHTS = ROOT.parent / 'weights'
 MAX_SESSIONS = 4
 MAX_PROMPT_LENGTH = 512
-MAX_TRAJECTORY_POSES = 12_000
-TRAJECTORY_CHUNK_SIZE = 24
 VIDEO_WIDTH = 480
 VIDEO_FPS = 8
 OUTPUT_TYPES = {'points', 'spz'}
@@ -48,7 +46,6 @@ class ViewerSession:
     result: dict
     assets: dict
     video: RGBVideo
-    trajectory_key: bytes | None = None
 
 
 def encode_video(frames):
@@ -115,7 +112,7 @@ def pack_points(xyz, colors, max_points):
 
 
 def package_session(session_id, state, previews, cameras, output, model, *, previous=None,
-                    intermediate_frames=0, orbit_center=None, trajectory_key=None):
+                    intermediate_frames=0, orbit_center=None):
     if len(previews) != len(cameras):
         raise RuntimeError('The model returned an unexpected number of frames.')
     assets = {}
@@ -165,7 +162,7 @@ def package_session(session_id, state, previews, cameras, output, model, *, prev
     if output == 'spz':
         result['scene'] = asset(model.export_spz(state), 'application/octet-stream', 'spz')
     video_start = previous.result['contextFrames'] if previous else 0
-    return ViewerSession(state, result, assets, RGBVideo(start=video_start), trajectory_key)
+    return ViewerSession(state, result, assets, RGBVideo(start=video_start))
 
 
 def create_app(model, *, device):
@@ -242,26 +239,16 @@ def create_app(model, *, device):
     def render(session_id):
         payload = request.get_json(silent=True)
         if not isinstance(payload, dict) or type(payload.get('frameCount')) is not int:
-            abort(400, 'Provide the current frame count and a camera pose or recorded path.')
-        trajectory = trajectory_key = None
+            abort(400, 'Provide the current frame count and a camera pose.')
         if 'trajectory' in payload:
-            poses = payload['trajectory']
-            if not isinstance(poses, list) or not 2 <= len(poses) <= MAX_TRAJECTORY_POSES:
-                abort(400, f'A recorded path needs 2 to {MAX_TRAJECTORY_POSES:,} camera poses.')
-            trajectory = [validated_camera(pose) for pose in poses]
-            encoded = json.dumps(trajectory, separators=(',', ':')).encode()
-            trajectory_key = hashlib.blake2b(encoded, digest_size=16).digest()
-            orbit = False
-            interpolate = True
-            camera = trajectory[-1]
-        else:
-            orbit = payload.get('orbit', False)
-            if type(orbit) is not bool:
-                abort(400, 'Invalid orbit flag.')
-            interpolate = payload.get('interpolate', True)
-            if type(interpolate) is not bool:
-                abort(400, 'Invalid interpolation flag.')
-            camera = validated_camera(payload.get('camera'))
+            abort(400, 'Provide a single camera pose for this render.')
+        orbit = payload.get('orbit', False)
+        if type(orbit) is not bool:
+            abort(400, 'Invalid orbit flag.')
+        interpolate = payload.get('interpolate', True)
+        if type(interpolate) is not bool:
+            abort(400, 'Invalid interpolation flag.')
+        camera = validated_camera(payload.get('camera'))
         with inference:
             session = sessions.get(session_id)
             if session is None:
@@ -273,39 +260,23 @@ def create_app(model, *, device):
                 hint = session.result['cameraHint']
                 orbit_center = hint['orbitCenter'] if orbit else None
                 hidden = ()
-                options = {}
                 used = session.result['contextFrames']
                 limit = session.result['contextLimit']
                 if used >= limit:
                     abort(409, f'Context limit reached ({used}/{limit} frames).')
-                if trajectory is not None:
-                    try:
-                        samples = recorded_cameras(trajectory, max_samples=limit - used)
-                    except CameraPathLimitError:
-                        abort(409, f'This path needs more than the {limit - used} remaining model frames.')
-                    if not samples:
-                        abort(400, 'Move or turn the camera while holding Space to record a path.')
-                    hidden = samples[:-1]
-                    options['max_chunk_size'] = TRAJECTORY_CHUNK_SIZE
-                elif interpolate:
+                if interpolate:
                     try:
                         hidden = intermediate_cameras(frames[-1]['camera'], camera, hint['focusDepth'],
                                                       orbit_center=orbit_center, max_samples=limit - used - 1)
                     except CameraPathLimitError:
                         abort(409, f'This move needs more than the {limit - used} remaining model frames.')
-                requested = len(hidden) + 1
-                if used + requested > limit:
-                    abort(409, f'Context limit reached ({used}/{limit} frames). '
-                               f'This render needs {requested} more model frames.')
                 state, previews = model.render(session.state, camera, include_points=output == 'points',
-                                               intermediate_cameras=hidden, interpolate=interpolate, **options)
+                                               intermediate_cameras=hidden, interpolate=interpolate)
                 cameras = [frame['camera'] for frame in frames] + [camera]
                 session = package_session(session_id, state, previews, cameras, output, model,
-                                          previous=session, intermediate_frames=len(hidden), orbit_center=orbit_center,
-                                          trajectory_key=trajectory_key)
+                                          previous=session, intermediate_frames=len(hidden), orbit_center=orbit_center)
                 sessions[session_id] = session
-            elif (payload['frameCount'] != frame_count - 1 or session.trajectory_key != trajectory_key
-                  or frames[-1]['camera'] != camera):
+            elif payload['frameCount'] != frame_count - 1 or frames[-1]['camera'] != camera:
                 abort(409, 'The frame count changed. Refresh the scene to continue.')
             sessions.move_to_end(session_id)
         return jsonify(session.result)

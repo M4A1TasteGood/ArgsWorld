@@ -1,4 +1,4 @@
-"""Sample interpolated and recorded camera paths for rendering."""
+"""Sample interpolated camera poses for rendering."""
 
 import math
 
@@ -111,31 +111,3 @@ def intermediate_cameras(source_camera, target_camera, scene_depth, *, orbit_cen
     if max_samples is not None and max(0, segments - 1) > max_samples:
         raise CameraPathLimitError(max_samples)
     return [at_fraction(index * STEP_DEGREES / angle) for index in range(1, segments)]
-
-
-def recorded_cameras(waypoints, *, max_samples=None):
-    """Keep the last recorded pose in each 3° rotation interval."""
-    samples = []
-    cumulative = 0.0
-    previous_bucket = 0
-    moved = False
-    for start, end in zip(waypoints, waypoints[1:]):
-        start_rotation = start['quaternion']
-        end_rotation = end['quaternion']
-        dot = sum(a * b for a, b in zip(start_rotation, end_rotation))
-        sign = -1 if dot < 0 else 1
-        difference = math.hypot(*(a - sign * b for a, b in zip(start_rotation, end_rotation)))
-        combined = math.hypot(*(a + sign * b for a, b in zip(start_rotation, end_rotation)))
-        cumulative += 4 * math.degrees(math.atan2(difference, combined))
-        # A pose at exactly 3°, 6°, etc. ends its interval.
-        bucket = max(1, math.ceil((cumulative - ANGLE_EPSILON) / STEP_DEGREES))
-        if bucket == previous_bucket:
-            samples[-1] = end
-        else:
-            if max_samples is not None and len(samples) >= max_samples:
-                raise CameraPathLimitError(max_samples)
-            samples.append(end)
-            previous_bucket = bucket
-        moved |= (start['position'] != end['position']
-                  or start.get('fov', DEFAULT_FOV) != end.get('fov', DEFAULT_FOV))
-    return samples if moved or cumulative > ANGLE_EPSILON else []
