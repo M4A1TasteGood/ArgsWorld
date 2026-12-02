@@ -1,6 +1,6 @@
 # ArgsWorld Web
 
-Start a scene from a single image and prompt or from text alone. Move the camera to generate new views, with optional 3° interpolation between views. The viewer supports RGB depth points and 3D Gaussian splats. You can download the generated RGB video and, in Gaussian mode, the SPZ scene.
+Start a scene from a single image and prompt or from text alone. Move the camera to generate new views. The viewer supports RGB depth points and 3D Gaussian splats, with SPZ export in Gaussian mode.
 
 Use the repository's [Linux and CUDA setup](../README.md#setup). Installing the web dependencies from source requires Git and a C++ toolchain. The CUDA toolkit is needed if gsplat builds its CUDA extension on first use. Run the following from the repository root after placing the model and checkpoint under `weights/`.
 

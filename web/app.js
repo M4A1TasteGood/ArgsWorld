@@ -1,6 +1,5 @@
 import { PointView, rotateVector } from "./assets/point-view.js";
 import { cameraHint, lookRotation, orbitCamera, translateCamera } from "./assets/camera-nav.js";
-import { rgbVideo } from "./assets/rgb-video.js";
 import { sceneOrientation } from "./assets/scene-orientation.js";
 
 const element = (id) => document.getElementById(id);
@@ -10,7 +9,6 @@ const capture = element("capture");
 const preview = element("rgb-preview");
 const filmstrip = element("filmstrip");
 const renderButton = element("render-button");
-const interpolationToggle = element("interpolation-toggle");
 const fileInput = element("file-input");
 const chooseImageButton = element("choose-image");
 const imageSummary = element("file-name");
@@ -69,7 +67,6 @@ let drawRequest = 0;
 let source = null;
 let selectedImage = null;
 let sessionSource = null;
-let normalizationMode = "auto";
 let showGuides = true;
 let orientationCenter = defaultCamera.position;
 let axisAngles = [0, 0, 0];
@@ -156,7 +153,6 @@ function updateStatus() {
   if (initializing) element("capture-message").textContent = startingMessage[source];
   const cameraLocked = !frames.length;
   renderButton.disabled = cameraLocked || Boolean(pending);
-  interpolationToggle.disabled = renderButton.disabled || Boolean(unappliedRender);
   fovInput.disabled = cameraLocked;
   element("reset-camera").disabled = cameraLocked;
   axesToggle.disabled = cameraLocked;
@@ -165,9 +161,6 @@ function updateStatus() {
   element("render-label").textContent = rendering ? "Rendering…" : "Render view";
   element("frame-count").textContent = frames.length === 1 ? "1 view" : `${frames.length} views`;
   element("frame-resolution").textContent = frames.length ? `${frames[0].width} × ${frames[0].height}` : "";
-  const normalizationInfo = element("normalization-info");
-  normalizationInfo.hidden = !active;
-  normalizationInfo.textContent = `Normalization ${normalizationMode === "off" ? "Off" : "Auto"}`;
   const activeSource = sessionSource ?? (initializing ? source : null);
   element("session-name").textContent = activeSource ? `${sourceForms[activeSource].label} scene` : "New scene";
   activity.hidden = !active || rendering;
@@ -388,7 +381,6 @@ async function applyResult(result, requestedOutput) {
     : [measuredDepth, result.sceneDepth];
 
   sessionId = result.sessionId;
-  normalizationMode = result.normalization ?? normalizationMode;
   outputMode = responseOutput;
   sceneUrl = outputMode === "spz" ? result.scene : null;
   if (sceneUrl) {
@@ -421,7 +413,6 @@ async function applyResult(result, requestedOutput) {
     contextCount.textContent = `${contextFrames} of ${contextLimit}`;
     contextCount.setAttribute("aria-label", `${contextFrames} of ${contextLimit} model context frames`);
   }
-  rgbVideo.update(result.video);
   framePreview();
 }
 
@@ -468,7 +459,6 @@ async function createScene(event) {
   }
   setError("");
   const output = document.querySelector('input[name="output"]:checked').value;
-  normalizationMode = element("normalization").value;
   const objectUrl = image ? URL.createObjectURL(image) : null;
   pending = { kind: "initial", image: objectUrl };
   updateStatus();
@@ -480,7 +470,6 @@ async function createScene(event) {
     if (image) body.append("image", image);
     body.append("output", output);
     body.append("prompt", prompt);
-    body.append("normalization", normalizationMode);
     await applyResult(await requestFrames("/api/session", { body }), output);
     sessionSource = source;
   } catch (error) {
@@ -524,11 +513,9 @@ async function renderFrame() {
 
   try {
     if (!unappliedRender) {
-      const interpolate = interpolationToggle.checked;
-      const view = interpolate ? nextView() : { camera, orbit: false };
+      const view = nextView();
       const payload = {
         frameCount: frames.length,
-        interpolate,
         orbit: view.orbit,
         camera: orientation.toSceneCamera(view.camera),
       };
@@ -700,7 +687,7 @@ function moveHeldKeys(now) {
 window.addEventListener("keydown", (event) => {
   if (event.defaultPrevented || event.altKey) return;
   const target = event.target instanceof Element ? event.target : null;
-  if (target?.closest("input, textarea, select, dialog, [contenteditable], #rgb-video-panel")) return;
+  if (target?.closest("input, textarea, select, dialog, [contenteditable]")) return;
   if (event.ctrlKey || event.metaKey) return;
   if (event.shiftKey && event.code === "Enter" && frames.length) {
     event.preventDefault();

@@ -113,21 +113,13 @@
               <textarea id="prompt" name="prompt" rows="3" required aria-describedby="prompt-error" placeholder="A quiet courtyard with terracotta tiles and late-afternoon light"></textarea>
               <div id="prompt-error" class="prompt-error" role="alert" hidden></div>
             </div>
-            <div class="scene-options">
-              <fieldset class="output-fieldset">
-                <legend>Scene output</legend>
-                <div class="output-options">
-                  <label><input type="radio" name="output" value="points" checked>RGB depth points</label>
-                  <label><input type="radio" name="output" value="spz">3D Gaussians (.spz)</label>
-                </div>
-              </fieldset>
-              <label class="normalization-field" for="normalization">Normalization
-                <select id="normalization" name="normalization">
-                  <option value="auto">Auto</option>
-                  <option value="off">Off</option>
-                </select>
-              </label>
-            </div>
+            <fieldset class="output-fieldset">
+              <legend>Scene output</legend>
+              <div class="output-options">
+                <label><input type="radio" name="output" value="points" checked>RGB depth points</label>
+                <label><input type="radio" name="output" value="spz">3D Gaussians (.spz)</label>
+              </div>
+            </fieldset>
             <button type="submit" id="generate-button" class="primary-button">Create scene</button>
           </form>
         </section>
@@ -135,11 +127,6 @@
         <div id="error" class="error" role="alert" hidden></div>
       </section>
 
-      <aside id="rgb-video-panel" class="video-panel" aria-labelledby="rgb-video-title" hidden>
-        <h2 id="rgb-video-title">RGB video</h2>
-        <video id="rgb-video-player" controls playsinline preload="metadata" aria-label="Generated RGB video"></video>
-        <p id="rgb-video-error" class="video-error" role="status" hidden></p>
-      </aside>
     </div>
 
     <div id="frame-dock" class="frame-dock" hidden>
@@ -153,14 +140,7 @@
         <div id="filmstrip" class="filmstrip"></div>
       </section>
       <section class="render-actions" aria-labelledby="render-title">
-        <header><h2 id="render-title">New view</h2><button id="rgb-video-toggle" class="quiet-button video-toggle" type="button" aria-controls="rgb-video-panel" aria-expanded="false" hidden>Video</button></header>
-        <div class="render-options">
-          <label class="interpolation-control" title="Generate intermediate camera views every 3°">
-            <input type="checkbox" id="interpolation-toggle" checked disabled>
-            <span>3° interpolation</span>
-          </label>
-          <span id="normalization-info" class="normalization-info" hidden></span>
-        </div>
+        <h2 id="render-title">New view</h2>
         <button type="button" id="render-button" class="primary-button render-button" title="Render the current view (Shift+Enter)" disabled>
           <span class="render-mark" aria-hidden="true"></span>
           <span id="render-label">Render view</span>
