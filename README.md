@@ -1,6 +1,8 @@
 <p align="center">
   <h1 align="center"><em>ArgsWorld: Unifying 3DGS Scene Reconstruction, Generation and Extrapolation with Autoregressive Diffusion Transformer</em></h1>
 
+  
+
   <p align="center">
     <a href="https://m4a1tastegood.github.io/ArgsWorld/"><img src="https://img.shields.io/badge/Project_Page-ArgsWorld-green" alt="Project Page"></a>
     <a href="https://arxiv.org/abs/2611.28792"><img src="https://img.shields.io/badge/arXiv-2611.28792-b31b1b" alt="Paper on arXiv"></a>
